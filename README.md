@@ -21,11 +21,17 @@ game-side hooks, so it keeps working without it. On x86 (Windows, Steam Deck) be
 
 Force the choice per game with `ALPHARING_COMPOSITE_HOOK=0` (off) or `ALPHARING_COMPOSITE_HOOK=1` (on).
 
+**Tested configuration** — exactly what the photo above was taken on:
+- DroidDeck 0.7.11 on a Galaxy Z Fold 8, MCC 1.3528 (Steam), launched through
+  **Halo: The Master Chief Collection Anti-Cheat Disabled (Mods and Limited Services)**
+- Compatibility: **Proton ARM64 experimental** selected for MCC in the compatibility menu
+- Windows components for MCC (game page → Launch settings → Windows components): **Visual C++ 2015–2019**,
+  **Visual C++ 2015–2022**, **DirectX 9 (d3dx9)**
+- Per-game environment: `WINEDLLOVERRIDES=wtsapi32=n,b` — no quotes in the value
+
 **Notes for container users**
-- Launch the *Anti-Cheat Disabled (Mods and Limited Services)* library entry. The modded DLL cannot run
-  with Easy Anti-Cheat, and EAC does not work under Wine on Android at all.
-- `WINEDLLOVERRIDES=wtsapi32=n,b` must be set for the game (per-game environment in DroidDeck), with no
-  quote characters in the value. Add the Visual C++ 2015–2022 component to that game's prefix.
+- The modded DLL cannot run with Easy Anti-Cheat, and EAC does not work under Wine on Android at all:
+  launch the anti-cheat-disabled entry.
 - Menu keys: **F4** Xbox menu, **F1** advanced menu. With a controller: Left Stick click + Start.
 - Online multiplayer, anti-cheat and Windows Store installs are out of scope.
 - `alpha_ring_info.log` next to `WTSAPI32.dll` is the log; `Running under Wine/Proton: true` and a
