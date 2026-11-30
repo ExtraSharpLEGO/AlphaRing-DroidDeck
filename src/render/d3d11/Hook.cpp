@@ -1,5 +1,8 @@
 #include "D3d11.h"
 
+#include <cstdlib>
+#include <cstring>
+
 #include "common.h"
 
 #include "global/Global.h"
@@ -186,9 +189,61 @@ namespace AlphaRing::Render::D3d11 {
         return result;
     }
 
+    // The per-player composite clip hangs off ID3D11DeviceContext::DrawIndexed, found by its position
+    // in the vtable. That position only means "DrawIndexed" when the D3D11 implementation lays the
+    // vtable out like the native one; where it does not, the detour lands on a different function and
+    // MCC takes an access violation on the first match, then exits through its own fatal error dialog.
+    // Seen under Wine on ARM64EC (Android containers: DroidDeck, GameHub, Winlator). Splitscreen itself
+    // is applied by the game-side hooks either way; this hook only clips each player's draws to its slot.
+    static bool IsWineRuntime() {
+        HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+        return ntdll != nullptr && GetProcAddress(ntdll, "wine_get_version") != nullptr;
+    }
+
+    static bool HostIsArm64() {
+        SYSTEM_INFO info{};
+        GetNativeSystemInfo(&info);
+        return info.wProcessorArchitecture == PROCESSOR_ARCHITECTURE_ARM64;
+    }
+
+    static bool CompositeHookEnabled() {
+        if (const char* forced = getenv("ALPHARING_COMPOSITE_HOOK")) {
+            if (strcmp(forced, "0") == 0) {
+                LOG_INFO("Composite hook: off (ALPHARING_COMPOSITE_HOOK=0)");
+                return false;
+            }
+            if (strcmp(forced, "1") == 0) {
+                LOG_INFO("Composite hook: on (ALPHARING_COMPOSITE_HOOK=1)");
+                return true;
+            }
+        }
+
+        if (IsWineRuntime() && HostIsArm64()) {
+            LOG_INFO("Composite hook: off (Wine on ARM64 cannot hook vtable slot 73 safely; "
+                     "ALPHARING_COMPOSITE_HOOK=1 forces it)");
+            return false;
+        }
+
+        return true;
+    }
+
     bool CreateHook() {
+        if (!CompositeHookEnabled()) return true;
+
+        void* target = GetFunction(73);
+        HMODULE owner = nullptr;
+
+        // Slot 73 has to point at code inside a loaded module before MinHook is allowed near it.
+        if (target == nullptr ||
+            !GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                (LPCSTR) target, &owner) ||
+            owner == nullptr) {
+            LOG_WARNING("Composite hook: vtable slot 73 is not module code, skipping");
+            return true;
+        }
+
         return Hook::Detour({
-            {GetFunction(73), DrawIndexed, (void **) &ppOriginal_DrawIndexed},
+            {target, DrawIndexed, (void **) &ppOriginal_DrawIndexed},
         });
     }
 }

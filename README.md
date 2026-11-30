@@ -2,6 +2,37 @@
 
 A Splitscreen Mod for Halo the Master Chief Collection
 
+> **This is the DroidDeck / Android fork of [megabitt01/AlphaRing](https://github.com/megabitt01/AlphaRing).**
+> It carries two fixes for running the mod inside a Windows-on-ARM container on Android. See
+> [DroidDeck / Android (ARM64EC)](#droiddeck--android-arm64ec) below.
+
+## DroidDeck / Android (ARM64EC)
+
+Tested on **DroidDeck 0.7.11 on a Galaxy Z Fold 8**, MCC 1.3528 (Steam, anti-cheat disabled), **Halo Reach**, two-player splitscreen with two Bluetooth
+controllers. Halo 3, ODST, CE and the rest have not been tested in this fork. **No other device has been tested.**
+
+| Fix | What was wrong upstream |
+|---|---|
+| Wait for MCC's `CGameManager` function table | `DllMain` starts the mod's init thread with no wait. On Wine, and especially with ARM64EC translation, it can reach `CGameManager::Initialize` before MCC fills the table and take an access violation reading `+0x110` — which MCC reports as a bare "Fatal error" dialog. |
+| Skip the `DrawIndexed` composite hook on Wine/ARM64EC | That hook is installed through vtable slot 73. Where the D3D11 implementation does not lay the context vtable out like the native one, the detour lands on the wrong function and MCC dies as a match starts (access violation writing `0x11` inside `d3d11.dll`). |
+
+The composite hook only clips each player's draws to its own slot; splitscreen itself is applied by the
+game-side hooks, so it keeps working without it. On x86 (Windows, Steam Deck) behaviour is unchanged.
+
+Force the choice per game with `ALPHARING_COMPOSITE_HOOK=0` (off) or `ALPHARING_COMPOSITE_HOOK=1` (on).
+
+**Notes for container users**
+- Launch the *Anti-Cheat Disabled (Mods and Limited Services)* library entry. The modded DLL cannot run
+  with Easy Anti-Cheat, and EAC does not work under Wine on Android at all.
+- `WINEDLLOVERRIDES=wtsapi32=n,b` must be set for the game (per-game environment in DroidDeck), with no
+  quote characters in the value. Add the Visual C++ 2015–2022 component to that game's prefix.
+- Menu keys: **F4** Xbox menu, **F1** advanced menu. With a controller: Left Stick click + Start.
+- Online multiplayer, anti-cheat and Windows Store installs are out of scope.
+- `alpha_ring_info.log` next to `WTSAPI32.dll` is the log; `Running under Wine/Proton: true` and a
+  `Composite hook:` line tell you which path you are on.
+
+![Two-player Halo Reach splitscreen on a Galaxy Z Fold 8 running Halo MCC through DroidDeck](docs/media/droiddeck-zfold8-haloreach-splitscreen.jpg)
+
 [![Build status](https://ci.appveyor.com/api/projects/status/o3qbtc7jirw81xmb?svg=true)](https://ci.appveyor.com/project/WinterSquire/alpharing)
 [![](https://dcbadge.limes.pink/api/server/https://discord.gg/TUyAnCrpuz)](https://discord.gg/TUyAnCrpuz)
 

@@ -79,6 +79,21 @@ CGameManager::FunctionTable CGameManager::ppOriginal;
 
 bool CGameManager::Initialize(CGameManager* mng) {
     pGameManager = mng;
+
+    // MCC creates the CGameManager before it fills in its function table, and this runs on a thread
+    // DllMain starts while the game is still starting up. On Windows the game usually wins that race;
+    // under Wine, and especially with ARM64EC translation (Android containers: DroidDeck, GameHub,
+    // Winlator), this thread can get here first and take an access violation dereferencing the null
+    // table. Wait for the table instead of assuming it is there.
+    for (int waited = 0; mng->table == nullptr; waited += 10) {
+        if (waited >= 5000) {
+            LOG_ERROR("[MatchStart] CGameManager::Initialize: no function table after {} ms, skipping "
+                      "the game hooks (MCC runs unmodified)", waited);
+            return true;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+
     return AlphaRing::Hook::Detour({
         {pGameManager->table->get_player_profile, get_player_profile, (void**)&ppOriginal.get_player_profile},
         {pGameManager->table->get_key_state, get_key_state, (void**)&ppOriginal.get_key_state},
