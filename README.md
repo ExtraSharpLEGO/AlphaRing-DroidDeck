@@ -37,7 +37,7 @@ Force the choice per game with `ALPHARING_COMPOSITE_HOOK=0` (off) or `ALPHARING_
 - `alpha_ring_info.log` next to `WTSAPI32.dll` is the log; `Running under Wine/Proton: true` and a
   `Composite hook:` line tell you which path you are on.
 
-![Two-player Halo Reach splitscreen on a Galaxy Z Fold 8 running Halo MCC through DroidDeck](docs/media/droiddeck-zfold8-haloreach-splitscreen.jpg)
+![Two-player Halo Reach splitscreen on a Galaxy Z Fold 8 running Halo MCC through DroidDeck](docs/media/droiddeck-zfold8-halo-reach-2p-splitscreen.jpg)
 
 [![Build status](https://ci.appveyor.com/api/projects/status/o3qbtc7jirw81xmb?svg=true)](https://ci.appveyor.com/project/WinterSquire/alpharing)
 [![](https://dcbadge.limes.pink/api/server/https://discord.gg/TUyAnCrpuz)](https://discord.gg/TUyAnCrpuz)
